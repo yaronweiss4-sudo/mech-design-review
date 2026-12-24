@@ -1,0 +1,9 @@
+{
+  "name": "mech-design-review",
+  "version": "1.0.0",
+  "description": "ביקורת תכן מכני: מעלים סימולציה תלת־ממדית או קובץ STEP ומקבלים דף בדיקות אינטראקטיבי בעברית. Mechanical design review: upload a 3D simulation or CAD, get an interactive 3D test sheet.",
+  "author": { "name": "yaronweiss4-sudo" },
+  "license": "MIT",
+  "repository": "https://github.com/yaronweiss4-sudo/mech-design-review",
+  "keywords": ["mechanical-engineering", "design-review", "cad", "simulation", "hebrew"]
+}

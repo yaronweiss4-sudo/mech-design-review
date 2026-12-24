@@ -1,0 +1,95 @@
+/* Example project (a fictional workshop crane). Copy this file and replace everything; the structure is explained in references/page-format.md. */
+const PH = (() => {                                    // the physics of the simulations: pure functions, checked against calc.py by cases.json
+  const g = 9.81, rad = d => d * Math.PI / 180, W = (h, b, t) => (b * h ** 3 - (b - 2 * t) * (h - 2 * t) ** 3) / 12 * .96 / (h / 2);
+  const OWN = [[22, 0], [14, 500], [10, 1050], [9, 250], [30, 575], [10, 575]], FRONT = 1200, F = kg => kg * g * 1.25;
+  return {
+    F, rad,
+    tip(kg, reach, slope) { const t = slope / 100; let s = 0, o = 0; for (const [m, x, y] of [...OWN.map(q => [...q, 600]), [kg, reach, 1100]]) { const d = x + y * t - FRONT; d < 0 ? s -= m * d : o += m * d; } return o ? s / o : 9.99; },
+    boom(kg, reach, fy, big) { const s1 = F(kg) * (reach - 500) / (big ? W(100, 80, 6) : W(80, 80, 5)), s2 = F(kg) * Math.max(0, reach - 1000) / (big ? W(80, 60, 5) : W(60, 60, 5)); return { s1, s2, sf: fy / Math.max(s1, s2) }; },
+    cyl(kg, reach, ang) { const a = rad(ang), x = 500, y = -70, ux = x * Math.cos(a) - y * Math.sin(a), uy = x * Math.sin(a) + y * Math.cos(a), dx = ux - 100, dy = 1700 + uy - 900, L = Math.hypot(dx, dy); return { F: F(kg) * reach * Math.cos(a) / ((ux * dy - uy * dx) / L) / 1000, L, up: [ux, 1700 + uy, 0] }; },
+    buckle(d, L, K) { const I = Math.PI * d ** 4 / 64, A = Math.PI * d * d / 4, r = d / 4, l = K * L / r, lc = Math.PI * Math.sqrt(2 * 210000 / 355); return (l > lc ? Math.PI ** 2 * 210000 * A / l ** 2 : A * 355 * (1 - (l / lc) ** 2 / 2)) / 1000; },
+  };
+})();
+const Z = [350, -350];
+window.PROJECT = {
+  lang: 'he', name: 'מנוף סדנה לדוגמה', rev: 'Rev A', date: '24.12.2026',
+  title: 'המנוף מתהפך כשהזרוע פתוחה',
+  intro: 'העמוד, הרגליים והפינים עומדים בעומס. שלוש בעיות מונעות ייצור: התהפכות מעל הגלגלים הקדמיים, זרוע חלשה במצב הפתוח ומוט צילינדר דק. זהו פרויקט בדוי להדגמת הכלי.',
+  up: 'y',
+  assemblies: { system: 'המערכת כולה', boom: 'זרוע', cyl: 'צילינדר', mast: 'עמוד ופינים', base: 'בסיס וגלגלים' },
+  parts: [
+    ...Z.flatMap(z => [{ n: 'Leg 100x60x5', asm: 'base', key: 'leg', shape: 'box', size: [1290, 100, 60], at: [575, 180, z], c: 'steel' },
+      ...[1200, -50].flatMap(x => [{ n: x > 0 ? 'Front wheel 125' : 'Rear wheel 125', asm: 'base', key: x > 0 ? 'front' : 'rear', shape: 'cyl', d: 125, h: 38, axis: 'z', at: [x, 62.5, z], c: 'rubber' }, { n: 'Wheel fork', asm: 'base', shape: 'box', size: [50, 70, 54], at: [x, 100, z], c: 'dark' }])]),
+    { n: 'Cross beam 100x60x5', asm: 'base', shape: 'box', size: [100, 100, 640], at: [0, 180, 0], c: 'steel' },
+    { n: 'Mast 120x120x6', asm: 'mast', key: 'mast', shape: 'box', size: [120, 1420, 120], at: [0, 940, 0], c: 'steel' },
+    ...[48, -48].map(z => ({ n: 'Pivot cheek 8 mm', asm: 'mast', shape: 'box', size: [120, 130, 8], at: [0, 1690, z], c: 'steel' })),
+    ...[40, -40].map(z => ({ n: 'Cylinder bracket 8 mm', asm: 'mast', shape: 'box', size: [90, 90, 8], at: [95, 900, z], c: 'steel' })),
+    { n: 'Pivot pin 25', asm: 'mast', key: 'pin', shape: 'cyl', d: 25, h: 130, axis: 'z', at: [0, 1700, 0], c: 'chrome' }, { n: 'Lower pin 25', asm: 'mast', key: 'pin2', shape: 'cyl', d: 25, h: 110, axis: 'z', at: [100, 900, 0], c: 'chrome' },
+    { n: 'Boom 80x80x5', asm: 'boom', key: 'boom', shape: 'box', size: [1060, 80, 80], at: [470, 1700, 0], c: 'steel' }, { n: 'Boom lug', asm: 'boom', key: 'boom', shape: 'box', size: [80, 60, 60], at: [500, 1640, 0], c: 'steel' },
+    { n: 'Extension 60x60x5', asm: 'boom', key: 'ext', shape: 'box', size: [900, 60, 60], at: [570, 1700, 0], c: 'alu' },
+    { n: 'Hook', asm: 'boom', key: 'hook', shape: 'bar', from: [1000, 1700, 0], to: [1000, 1330, 0], d: 18, c: 'dark' }, { n: 'Test load', asm: 'boom', key: 'hook', shape: 'box', size: [320, 320, 320], at: [1000, 1170, 0], c: 'load' },
+    { n: 'Cylinder barrel 40', asm: 'cyl', key: 'barrel', shape: 'bar', from: [100, 900, 0], to: [388, 1426, 0], d: 52, c: 'cyl' }, { n: 'Rod 22', asm: 'cyl', key: 'rod', shape: 'bar', from: [220, 1119, 0], to: [500, 1630, 0], d: 22, c: 'chrome' },
+  ],
+  joints: { boom: { at: [0, 1700, 0] }, ext: { at: [0, 1700, 0], parent: 'boom' }, hook: { at: [1000, 1700, 0] }, barrel: { at: [100, 900, 0] }, rod: { at: [500, 1630, 0] } },
+  checks: [
+    { a: 'system', t: 'התהפכות קדימה', st: 'f', crit: 'מומנט מייצב גדול פי 1.4 ממומנט ההיפוך', res: 'בעומס [[500 kg]] ובמפתח [[1,500 mm]] היחס הוא [[0.47]]. המנוף מתהפך ממפתח [[1,340 mm]]', how: 'מאזן מומנטים סביב הגלגלים הקדמיים, משקל עצמי 95 ק״ג.', lim: 'סטטי, על רצפה ישרה. נדנוד של העומס מחמיר.', fix: 'להאריך את הרגליים כך שהגלגל הקדמי יהיה מעבר לקצה הזרוע, או להגביל את העומס לפי מצב הזרוע.' },
+    { a: 'system', t: 'גובה הרמה', st: 'p', crit: 'הרמה של 1 מ׳ לפחות בקצה הזרוע', res: 'זווית של [[0–50°]] מרימה את הקצה ב־[[1.1 m]]', how: 'גאומטריה של הזרוע ומהלך הצילינדר, 339 מ״מ.', lim: 'לא נבדקה התנגשות של העומס בעמוד.' },
+    { a: 'boom', t: 'כפיפה בזרוע הפתוחה', st: 'f', crit: 'מקדם 2 לכניעה, כולל מקדם דינמי 1.25', res: '[[181 MPa]], מקדם [[1.30]] בפלדה S235', how: 'קורה זיזית מנקודת הצילינדר, עומס 500 ק״ג במפתח 1,500.', lim: 'בלי ריכוז מאמצים ליד החיבור לצילינדר.', fix: 'פרופיל [[100×80×6]] ופרופיל פנימי [[80×60×5]], שניהם S355. המקדם עולה ל־[[3.1]].' },
+    { a: 'boom', t: 'כפיפה בזרוע הסגורה', st: 'p', crit: 'מקדם 2 לכניעה', res: '[[90 MPa]], מקדם [[2.6]]', how: 'אותו חישוב במפתח 1,000.', lim: 'אין התייחסות להתעייפות.' },
+    { a: 'boom', t: 'חפיפה בין הפרופילים', st: 'n', crit: 'חפיפה של פי 1.5 מרוחב הפרופיל לפחות', res: 'השרטוט לא נותן את אורך החפיפה במצב הפתוח', fix: 'להוסיף מידה ועצירה מכנית לשרטוט.' },
+    { a: 'cyl', t: 'כוח הצילינדר', st: 'p', crit: 'כוח דחיפה גדול ב־10% מהנדרש', res: 'נדרשים [[19.5–21.4 kN]], יש [[25.1 kN]] ב־[[200 bar]]', how: 'זרוע הכוח חושבה ממיקום הפינים לאורך כל המהלך. השיא באמצע, בזווית 34°.', lim: 'משקל הזרוע לא נכלל, תוספת של כ־3%.' },
+    { a: 'cyl', t: 'קריסת מוט הצילינדר', st: 'f', crit: 'מקדם 3 נגד קריסה', res: 'מוט [[Ø22]]: מקדם [[1.3]], בטווח [[0.8–2.8]]', how: 'נוסחת אוילר לאורך כל המהלך. הגוף מקשיח את המוט במידה לא ידועה, ולכן חושב טווח.', lim: 'התוצאה תלויה בהנחת הקשיחות.', fix: 'מוט [[Ø32]]. המקדם עולה ל־[[3.7]] לפחות.' },
+    { a: 'cyl', t: 'הורדה מבוקרת', st: 'u', crit: 'מהירות הורדה מוגבלת גם בעומס מלא', res: 'מופיע שסתום שחרור ידני, בלי מגביל מהירות', how: 'קריאת הסכמה ההידראולית.', lim: 'ייתכן שהמגביל נמצא בתוך המשאבה.', fix: 'לבדוק מול נתוני המשאבה, או להוסיף מגביל זרימה.' },
+    { a: 'mast', t: 'כפיפה בעמוד', st: 'p', crit: 'מקדם 2 לכניעה', res: '[[97 MPa]], מקדם [[2.4]]', how: 'מומנט קבוע מתחת לתושבת הצילינדר.', lim: 'הריתוך לקורת הבסיס לא נבדק.' },
+    { a: 'mast', t: 'פין הציר העליון', st: 'p', crit: 'מקדם 2 לכניעה, C45 מחוסם', res: 'כוח [[15.8 kN]], כפיפה [[123 MPa]]', how: 'גזירה כפולה וכפיפה בין הלחיים, במצב הגרוע של המהלך.', lim: 'בלי בלאי של החורים.' },
+    { a: 'mast', t: 'ריתוך העמוד לבסיס', st: 'n', crit: 'חישוב ריתוך למומנט [[9.2 kNm]]', res: 'גודל הריתוך לא מופיע בשרטוט', fix: 'להוסיף סימון ריתוך ולחשב.' },
+    { a: 'base', t: 'כפיפה ברגליים', st: 'p', crit: 'מקדם 2 לכניעה', res: '[[116 MPa]], מקדם [[3.1]] ב־S355', how: 'כל הכוח על שני הגלגלים הקדמיים.', lim: 'רצפה ישרה.' },
+    { a: 'base', t: 'עומס על גלגל קדמי', st: 'u', crit: 'עד [[350 kg]] לגלגל לפי הקטלוג', res: '[[298 kg]] ברצפה ישרה, עד [[417 kg]] ברצפה עקומה', how: 'חלוקת עומס של 50–70% לגלגל אחד.', lim: 'החלוקה האמיתית תלויה ברצפה ובקשיחות הבסיס.', fix: 'גלגלים ל־[[500 kg]].' },
+  ],
+  fixes: [
+    { t: 'להאריך את הרגליים או להגביל עומס לפי מפתח', why: 'התהפכות היא הסכנה הראשונה, והיא קורית לפני שמשהו נשבר.', a: 'system' },
+    { t: 'זרוע 100×80×6 מ־S355', why: 'המקדם עולה מ־1.3 ל־3.1.', a: 'boom' },
+    { t: 'מוט צילינדר בקוטר 32', why: 'מוט דק קורס בבת אחת ובלי אזהרה.', a: 'cyl' },
+    { t: 'גלגלים ל־500 ק״ג', why: 'ברצפה לא ישרה גלגל אחד נושא את רוב העומס.', a: 'base' },
+  ],
+  questions: [
+    { q: 'האם צריך להרים 500 ק״ג גם כשהזרוע פתוחה?', why: 'מפתח גדול מגדיל את מומנט ההיפוך ואת הכפיפה. זו הדרישה שמכשילה את רוב הבדיקות.', a: 'system', options: [['כן, בכל מצב', 'ההתהפכות והזרוע נשארות בסטטוס נכשל, ונדרשים כל התיקונים.'], ['לא, רק במצב סגור', 'ההתהפכות והזרוע עוברות. מוט הצילינדר עדיין נכשל, עם מקדם [[2.0]] במקום [[3]].']], find: 'לרשום את המשימה הכבדה ביותר, ואיפה העומס נמצא ביחס לגלגלים.' },
+    { q: 'מאיזו פלדה עשויה הזרוע?', why: 'גבול הכניעה קובע ישירות את המקדם.', a: 'boom', options: [['S235', 'המקדם נשאר [[1.30]], נכשל.'], ['S355', 'המקדם עולה ל־[[1.96]], עדיין מעט מתחת ל־[[2]].']], find: 'לבדוק בתעודת החומר או בחשבונית של ספק הפרופילים.' },
+    { q: 'האם הרצפה ישרה?', why: 'ברצפה עקומה גלגל אחד יכול לשאת 70% מהמשקל.', a: 'base', options: [['כן, רצפת בטון ישרה', 'העומס הוא [[298 kg]] לגלגל, והבדיקה עוברת.'], ['לא, או לא תמיד', 'העומס מגיע ל־[[417 kg]], והגלגלים נכשלים. נדרשים גלגלים ל־[[500 kg]].']], find: 'להניח סרגל של 2 מ׳ ולמדוד את המרווח הגדול ביותר מתחתיו.' },
+    { q: 'האם יש במשאבה מגביל מהירות הורדה?', why: 'בלי מגביל, עומס מלא יכול ליפול מהר כשפותחים את השסתום.', a: 'cyl', options: [['כן', 'הבדיקה עוברת, אחרי אימות מול דף הנתונים.'], ['לא', 'הבדיקה נכשלת, ונדרש מגביל זרימה על הצילינדר.']], find: 'לחפש את דגם המשאבה, או להוריד 50 ק״ג עם שסתום פתוח עד הסוף ולמדוד זמן.' },
+    { q: 'מה גובה הריתוך בין העמוד לבסיס, במ״מ?', why: 'הריתוך הזה נושא את כל המומנט, [[9.2 kNm]], ובלי הגובה שלו אי אפשר לחשב אותו.', a: 'mast', find: 'לבדוק בשרטוט, או למדוד במד ריתוך.' },
+  ],
+  notes: ['כל התוצאות הן אומדן חישובי, גם אלה שעברו. הן לא מחליפות בדיקה של מהנדס מוסמך, והן לא היתר לבנות או להפעיל.', 'הביקורת לא שינתה את התכן.'],
+  sources: [],
+  sims: {
+    system: {
+      head: 'מתי המנוף מתהפך', text: 'הזיזו את מפתח הזרוע ואת העומס. החץ הכחול הוא העומס.', pad: 1.2,
+      controls: [{ id: 'reach', label: 'מפתח הזרוע', min: 1000, max: 1500, step: 10, value: 1000, unit: 'mm' }, { id: 'load', label: 'עומס', min: 0, max: 800, step: 10, value: 500, unit: 'kg' }, { id: 'slope', label: 'שיפוע הרצפה קדימה', min: 0, max: 5, step: .5, value: 0, unit: '%' }],
+      play: { control: 'reach', from: 1000, to: 1500, seconds: 5 },
+      calc: v => { const margin = PH.tip(v.load, v.reach, v.slope); return { margin, stop: margin < 1 }; },
+      verdict: s => s.margin < 1 ? ['f', 'המנוף מתהפך'] : s.margin < 1.4 ? ['u', 'עומד, בלי מרווח מספיק'] : ['p', 'יציב, הערכה'],
+      readouts: s => [['מייצב חלקי מהפך', s.margin > 9 ? 'אין היפוך' : fmt(s.margin, 2), grade(s.margin, 1.4, 1)], ['נדרש', '[[1.40]]']],
+      chart: v => { const x = []; for (let r = 1210; r <= 1500; r += 10) x.push(r); return { x, series: [{ y: x.map(r => PH.tip(v.load, r, v.slope)), name: 'מייצב חלקי מהפך' }, { y: x.map(() => 1), name: 'התהפכות', color: 'f', dash: 1 }], xLabel: 'מפתח, מ״מ', yLabel: 'יחס', mark: Math.max(1210, v.reach), max: 4 }; },
+      pose(m, s, v) { const d = v.reach - 1000; m.move('ext', [d, 0, 0]); m.move('hook', [d, 0, 0]); m.tilt('z', s.margin < 1 ? -Math.min(.3, (1 - s.margin) * .5) : 0, [1200, 0, 0]); m.arrow('W', [v.reach, 1010, 0], [0, -1, 0], v.load / 500); },
+    },
+    boom: {
+      head: 'העמסת הזרוע עד כניעה', text: 'הכיפוף מוגדל פי 10. הצבע מראה את מקדם הביטחון של כל פרופיל.', focus: ['boom', 'cyl'],
+      controls: [{ id: 'load', label: 'עומס', min: 0, max: 1500, step: 10, value: 500, unit: 'kg' }, { id: 'reach', label: 'מפתח הזרוע', min: 1000, max: 1500, step: 10, value: 1500, unit: 'mm' }],
+      toggles: [{ id: 'fix', label: 'התיקון המוצע' }], play: { control: 'load', from: 0, to: 1500, seconds: 6 },
+      calc: (v, t) => { const s = PH.boom(Math.max(1, v.load), v.reach, t && t.fix ? 355 : 235, t && t.fix); s.fy = t && t.fix ? 355 : 235; s.stop = s.sf < 1; return s; },
+      verdict: s => s.sf < 1 ? ['f', 'הזרוע עברה כניעה'] : s.sf < 2 ? ['f', 'מקדם נמוך מ־2'] : ['p', 'עומד בקריטריון, הערכה'],
+      readouts: s => [['מאמץ בפרופיל החיצוני', fmt(s.s1, 0, 'MPa'), grade(s.fy / s.s1, 2)], ['מאמץ בפרופיל הפנימי', fmt(s.s2, 0, 'MPa'), grade(s.fy / Math.max(1, s.s2), 2)], ['מקדם לכניעה', s.sf > 20 ? '[[> 20]]' : fmt(s.sf, 2), grade(s.sf, 2)]],
+      chart: (v, t) => { const x = []; for (let k = 50; k <= 1500; k += 50) x.push(k); const fy = t.fix ? 355 : 235; return { x, series: [{ y: x.map(k => PH.boom(k, v.reach, fy, t.fix).sf), name: 'מקדם לכניעה' }, { y: x.map(() => 2), name: 'נדרש', color: 'act', dash: 1 }, { y: x.map(() => 1), name: 'כניעה', color: 'f', dash: 1 }], xLabel: 'עומס, ק״ג', yLabel: 'מקדם', mark: Math.max(50, v.load), max: 6 }; },
+      pose(m, s, v, t) { const d = v.reach - 1000, st = x => x < 2 ? 'f' : 'p', y = -Math.min(260, 10 * PH.F(v.load) * (v.reach - 500) ** 3 / (3 * 210000 * (t.fix ? 2.9e6 : 1.36e6))) - (s.sf < 1 ? Math.min(250, (1 / s.sf - 1) * 500) : 0), f = m.bend('boom', { along: 'x', from: 500, to: v.reach, by: [0, y, 0] }); m.bend('ext', { along: 'x', from: 500 - d, to: 1000 + 1e-6, by: [0, y, 0] }); m.move('ext', [d, 0, 0]); m.move('hook', [d, f(v.reach)[1], 0]); m.tint('boom', st(s.fy / s.s1)); m.tint('ext', st(s.fy / Math.max(1, s.s2))); m.arrow('W', [v.reach, 1010 + f(v.reach)[1], 0], [0, -1, 0], v.load / 700); },
+    },
+    cyl: {
+      head: 'כוח וקריסה של הצילינדר', text: 'הרימו את הזרוע. הצילינדר מתארך, והמוט רגיש יותר לקריסה.', focus: ['cyl', 'mast', 'boom'], pad: 1.15,
+      controls: [{ id: 'ang', label: 'זווית הזרוע', min: 0, max: 50, step: 1, value: 25, unit: '°' }, { id: 'reach', label: 'מפתח הזרוע', min: 1000, max: 1500, step: 10, value: 1500, unit: 'mm' }, { id: 'd', label: 'קוטר המוט', min: 18, max: 36, step: 2, value: 22, unit: 'mm' }], play: { control: 'ang', from: 0, to: 50, seconds: 5 },
+      calc: v => { const c = PH.cyl(500, v.reach, v.ang); return { ...c, sf: PH.buckle(v.d, c.L, .8) / c.F, lo: PH.buckle(v.d, c.L, 1) / c.F }; },
+      verdict: s => s.sf < 1 ? ['f', 'המוט קורס'] : s.lo >= 3 ? ['p', 'עומד בקריטריון, הערכה'] : s.sf >= 3 ? ['u', 'עומד רק אם הגוף מקשיח את המוט'] : ['f', 'מקדם קריסה נמוך מ־3'],
+      readouts: s => [['כוח בצילינדר', fmt(s.F, 1, 'kN'), grade(25.1 / s.F, 1.1)], ['אורך בין הפינים', fmt(s.L, 0, 'mm')], ['מקדם קריסה', fmt(s.sf, 2), grade(s.sf, 3)], ['במקרה הגרוע', fmt(s.lo, 2), s.lo >= 3 ? 'p' : s.sf >= 3 ? 'u' : 'f']],
+      chart: v => { const x = []; for (let d = 18; d <= 36; d++) x.push(d); const { F, L } = PH.cyl(500, v.reach, v.ang); return { x, series: [{ y: x.map(d => PH.buckle(d, L, .8) / F), name: 'הערכה' }, { y: x.map(d => PH.buckle(d, L, 1) / F), name: 'מקרה גרוע', color: 'n' }, { y: x.map(() => 3), name: 'נדרש', color: 'act', dash: 1 }], xLabel: 'קוטר המוט, מ״מ', yLabel: 'מקדם קריסה', mark: v.d, max: 10 }; },
+      pose(m, s, v) { const a = PH.rad(v.ang), d = v.reach - 1000, up = s.up; m.rot('boom', 'z', a); m.move('ext', [d, 0, 0]); m.move('hook', [v.reach * Math.cos(a) - 1000, v.reach * Math.sin(a), 0]); m.aim('barrel', up, [500, 1630, 0]); m.move('rod', [up[0] - 500, up[1] - 1630, 0]); m.aim('rod', [100, 900, 0], [100, 900, 0]); m.tint('rod', s.sf < 3 ? 'f' : s.lo < 3 ? 'u' : 'p'); m.arrow('W', [v.reach * Math.cos(a), 1010 + v.reach * Math.sin(a), 0], [0, -1, 0], .8); },
+    },
+  },
+};

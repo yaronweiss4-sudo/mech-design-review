@@ -1,0 +1,12 @@
+{
+  "name": "mech-design-review",
+  "owner": { "name": "yaronweiss4-sudo" },
+  "metadata": { "description": "ביקורת תכן מכני מתוך סימולציה תלת־ממדית או קובצי CAD" },
+  "plugins": [
+    {
+      "name": "mech-design-review",
+      "source": "./",
+      "description": "מעלים סימולציה או קובץ STEP ומקבלים דף בדיקות תלת־ממדי: סטטוס לכל בדיקה, סימולציות עד כשל ורשימת תיקונים"
+    }
+  ]
+}

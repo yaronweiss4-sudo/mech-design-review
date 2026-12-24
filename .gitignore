@@ -1,0 +1,9 @@
+# local handoff notes, not part of the plugin
+CLAUDE.md
+.claude/
+__pycache__/
+*.pyc
+.venv/
+work/
+shots/
+review.html
