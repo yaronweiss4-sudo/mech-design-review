@@ -14,6 +14,18 @@
 
 > **חשוב:** התוצאות הן אומדן חישובי. הן לא אישור בטיחות ולא היתר לבנות או להפעיל. לפני בנייה נדרשת בדיקה של מהנדס מוסמך.
 
+## שתי דרכים להשתמש
+
+| | דף העלאה | תוסף |
+|---|---|---|
+| איך | [פותחים את הדף](https://claude.ai/artifact/XQmZw88qaCXcELicUieBsA) ומעלים סימולציה | מתקינים ב־Claude ומבקשים ביקורת בשיחה |
+| קלט | סימולציית HTML שנבנתה עם three.js | גם STEP, STL, GLB ומסמכי תכן |
+| מתאים ל | ביקורת ראשונה, בלי התקנה | ביקורת מעמיקה ותיקונים בהמשך השיחה |
+
+דף ההעלאה פועל בתוך claude.ai, והשימוש נזקף לחשבון Claude של מי שמריץ אותו. מידות החלקים, הטקסט והקוד של הסימולציה נשלחים ל־Claude. אם הקישור לא נפתח, הדף עוד לא שותף איתכם.
+
+ההמשך מתאר את התוסף.
+
 ## מה צריך
 
 חשבון Claude עם הרצת קוד מופעלת. הקישור למאגר לא מריץ כלום בעצמו: צריך להוסיף את התוסף ל־Claude, ושם הביקורת רצה.
@@ -76,6 +88,16 @@ cd skills/mech-design-review
 python3 scripts/mechcalc.py                                  # SELFTEST OK
 python3 scripts/build_page.py assets/example -o review.html  # the example project
 python3 scripts/test_page.py review.html                     # PAGE TEST OK
+```
+
+<div dir="rtl">
+
+דף ההעלאה נבנה מקובצי הסקיל. אחרי שינוי בסקיל או ב־`platform/src.html` בונים אותו מחדש, מתיקיית המאגר:
+
+</div>
+
+```bash
+python3 platform/build.py        # writes platform/index.html
 ```
 
 <div dir="rtl">

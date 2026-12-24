@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>מנוף סדנה לדוגמה</title>
+<style>body{margin:0;font:15px/1.5 Arial,sans-serif;background:#eef1f3;color:#14171a}canvas{display:block;width:100%;height:60vh}main{padding:12px 18px}label{display:block;margin:8px 0}input{width:100%}</style></head><body>
+<canvas id="c"></canvas><main><h1>מנוף סדנה לדוגמה</h1><p>מנוף נייד להרמת מנועים עד 500 ק״ג. זרוע נפתחת מ־1000 ל־1500 מ״מ, צילינדר הידראולי 40/22 בלחץ 200 בר.</p>
+<label>זווית הזרוע <input id="a" type="range" min="0" max="50" value="0"></label><label>פתיחת הזרוע, מ״מ <input id="r" type="range" min="1000" max="1500" value="1000"></label>
+<ul><li>עמוד 120×120×6, זרוע 80×80×5, זרוע פנימית 60×60×5, פלדה S235</li><li>רגליים 100×60×5 באורך 1290 מ״מ, ארבעה גלגלים בקוטר 125</li></ul></main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script><script>
+{
+const cv = document.getElementById('c'), R = new THREE.WebGLRenderer({ canvas: cv, antialias: true }), S = new THREE.Scene(), cam = new THREE.PerspectiveCamera(40, 1, .1, 50); S.background = new THREE.Color('#dfe5e9'); cam.position.set(3, 2.2, 3.4); cam.lookAt(.5, .9, 0);
+S.add(new THREE.HemisphereLight(0xffffff, 0x888888, 1)); const M = c => new THREE.MeshStandardMaterial({ color: c, roughness: .6 }), steel = M('#c23b22'), dark = M('#30363c');
+const box = (n, w, h, d, m, x, y, z, p = S) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.name = n; o.position.set(x, y, z); p.add(o); return o; }, cyl = (n, r, l, m, p = S) => { const o = new THREE.Mesh(new THREE.CylinderGeometry(r, r, l, 24), m); o.name = n; p.add(o); return o; };
+for (const z of [.35, -.35]) { box('leg', 1.29, .1, .06, steel, .575, .18, z); for (const x of [1.2, -.05]) { const w = cyl(x > 0 ? 'front wheel' : 'rear wheel', .0625, .04, dark); w.rotation.x = Math.PI / 2; w.position.set(x, .0625, z); } }
+box('cross beam', .1, .1, .64, steel, 0, .18, 0); box('mast', .12, 1.42, .12, steel, 0, .94, 0);
+const arm = new THREE.Group(); arm.position.set(0, 1.7, 0); S.add(arm); box('boom', 1.06, .08, .08, steel, .47, 0, 0, arm); const ext = box('extension', .9, .06, .06, M('#b9c1c8'), .57, 0, 0, arm);
+const barrel = cyl('cylinder barrel', .026, .6, dark), rod = cyl('cylinder rod', .011, .58, M('#d5dbe0')), hook = cyl('hook', .009, .37, dark), load = box('load 500 kg', .32, .32, .32, M('#8a6f46'), 1, 1.17, 0);
+const A = document.getElementById('a'), Q = document.getElementById('r'), up = new THREE.Vector3(0, 1, 0);
+(function f() { requestAnimationFrame(f); const a = A.value * Math.PI / 180, r = Q.value / 1000; arm.rotation.z = a; ext.position.x = .57 + r - 1; const p = new THREE.Vector3(.1, .9, 0), q = new THREE.Vector3(.5, -.07, 0).applyAxisAngle(new THREE.Vector3(0, 0, 1), a).add(arm.position), d = q.clone().sub(p).normalize(); for (const [o, t] of [[barrel, p.clone().addScaledVector(d, .3)], [rod, q.clone().addScaledVector(d, -.29)]]) { o.quaternion.setFromUnitVectors(up, d); o.position.copy(t); } const e = new THREE.Vector3(r * Math.cos(a), 1.7 + r * Math.sin(a), 0); hook.position.set(e.x, e.y - .185, 0); load.position.set(e.x, e.y - .53, 0);
+  const w = cv.clientWidth, h = cv.clientHeight; if (cv.width !== w || cv.height !== h) { R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); } R.render(S, cam); })();
+}
+</script></body></html>
